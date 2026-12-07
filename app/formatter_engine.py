@@ -653,10 +653,6 @@ def _patch_docx_frozen_templates() -> None:
     if _DOCX_PATCHED or not getattr(sys, "frozen", False):
         return
     import docx
-    from docx.parts.comments import CommentsPart
-    from docx.parts.hdrftr import FooterPart, HeaderPart
-    from docx.parts.settings import SettingsPart
-    from docx.parts.styles import StylesPart
 
     templates_dir = Path(docx.__file__).resolve().parent / "templates"
     if not templates_dir.is_dir() and hasattr(sys, "_MEIPASS"):
@@ -665,11 +661,28 @@ def _patch_docx_frozen_templates() -> None:
     def _read_tmpl(filename: str) -> bytes:
         return (templates_dir / filename).read_bytes()
 
-    HeaderPart._default_header_xml = classmethod(lambda cls: _read_tmpl("default-header.xml"))  # type: ignore[method-assign]
-    FooterPart._default_footer_xml = classmethod(lambda cls: _read_tmpl("default-footer.xml"))  # type: ignore[method-assign]
-    StylesPart._default_styles_xml = classmethod(lambda cls: _read_tmpl("default-styles.xml"))  # type: ignore[method-assign]
-    SettingsPart._default_settings_xml = classmethod(lambda cls: _read_tmpl("default-settings.xml"))  # type: ignore[method-assign]
-    CommentsPart._default_comments_xml = classmethod(lambda cls: _read_tmpl("default-comments.xml"))  # type: ignore[method-assign]
+    targets = [
+        ("docx.parts.hdrftr", "HeaderPart", "_default_header_xml", "default-header.xml"),
+        ("docx.parts.hdrftr", "FooterPart", "_default_footer_xml", "default-footer.xml"),
+        ("docx.parts.styles", "StylesPart", "_default_styles_xml", "default-styles.xml"),
+        ("docx.parts.settings", "SettingsPart", "_default_settings_xml", "default-settings.xml"),
+        ("docx.parts.comments", "CommentsPart", "_default_comments_xml", "default-comments.xml"),
+    ]
+    for mod_name, cls_name, method_name, tmpl_file in targets:
+        if not (templates_dir / tmpl_file).is_file():
+            continue
+        try:
+            mod = __import__(mod_name, fromlist=[cls_name])
+            cls = getattr(mod, cls_name, None)
+            if cls is not None and hasattr(cls, method_name):
+                setattr(
+                    cls,
+                    method_name,
+                    classmethod(lambda _cls, f=tmpl_file: _read_tmpl(f)),
+                )
+        except ImportError:
+            continue
+
     _DOCX_PATCHED = True
 
 

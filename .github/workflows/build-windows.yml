@@ -31,7 +31,7 @@ jobs:
 
       - name: Build Portable .exe with PyInstaller
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --name "AutoFormat" --add-data "static;static" --collect-all webview --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.protocols.websockets.auto --hidden-import uvicorn.lifespan.on --hidden-import python_multipart --hidden-import multipart app\main.py
+          pyinstaller --noconfirm --clean --onedir --windowed --name "AutoFormat" --add-data "static;static" --collect-all webview --collect-all docx --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.protocols.websockets.auto --hidden-import uvicorn.lifespan.on --hidden-import python_multipart --hidden-import multipart app\main.py
           move dist\AutoFormat dist\AutoFormat_BCHQS_PhuocHai
           mkdir dist\AutoFormat_BCHQS_PhuocHai\data\outputs
           powershell -NoProfile -Command "Compress-Archive -Path 'dist\AutoFormat_BCHQS_PhuocHai' -DestinationPath 'dist\AutoFormat_BCHQS_PhuocHai.zip' -Force"

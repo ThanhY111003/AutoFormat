@@ -48,6 +48,7 @@ pyinstaller ^
   --name "AutoFormat" ^
   --add-data "static;static" ^
   --collect-all webview ^
+  --collect-all docx ^
   --hidden-import uvicorn.logging ^
   --hidden-import uvicorn.loops.auto ^
   --hidden-import uvicorn.protocols.http.auto ^

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFormat Văn Bản - BCHQS Phước Hải</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="14" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AutoFormat Văn Bản - BCHQS Xã Phước Hải</h1>
+          <p class="subtitle">Chuẩn hóa thể thức hành chính theo Nghị định 30/2020/NĐ-CP &bull; Hoạt động Offline 100%</p>
+        </div>
+      </div>
+      <div class="header-status" id="headerAgencyBadge">Đang tải cấu hình...</div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="format" role="tab" aria-selected="true">
+        1. Chuẩn hóa văn bản
+      </button>
+      <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+        2. Cấu hình cơ quan &amp; Người ký
+      </button>
+      <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+        3. Lịch sử văn bản
+      </button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: CHUẨN HÓA VĂN BẢN -->
+      <section id="tab-format" class="tab-panel active">
+        <div class="grid-two-col">
+          <!-- Cột trái: Nguồn văn bản -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Nguồn văn bản đầu vào</h2>
+              <div class="mode-switch">
+                <button type="button" class="mode-btn active" id="modeDocxBtn">Tải file Word (.docx)</button>
+                <button type="button" class="mode-btn" id="modeTextBtn">Dán văn bản thô</button>
+              </div>
+            </div>
+
+            <!-- Chế độ file .docx -->
+            <div id="docxInputPanel" class="input-panel">
+              <div id="dropZone" class="drop-zone" tabindex="0">
+                <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p class="drop-title">Kéo thả tệp Word (<code>.docx</code>) vào đây</p>
+                <p class="drop-sub">hoặc bấm nút bên dưới để chọn tệp từ máy tính</p>
+                <input type="file" id="docxFileInput" accept=".docx" hidden />
+                <button type="button" class="btn btn-secondary" id="browseFileBtn">Chọn tệp .docx</button>
+              </div>
+
+              <div id="selectedFileBox" class="selected-file hidden">
+                <div>
+                  <span class="file-label">Tệp đã chọn:</span>
+                  <strong id="selectedFileName"></strong>
+                  <span id="selectedFileSize" class="muted"></span>
+                </div>
+                <button type="button" class="btn btn-text-danger" id="clearFileBtn">Bỏ chọn</button>
+              </div>
+            </div>
+
+            <!-- Chế độ dán text thô -->
+            <div id="textInputPanel" class="input-panel hidden">
+              <div class="field-toolbar">
+                <label for="rawTextInput">Nội dung văn bản thô</label>
+                <button type="button" class="btn btn-link" id="insertSampleTextBtn">Điền mẫu thử nhanh</button>
+              </div>
+              <textarea
+                id="rawTextInput"
+                rows="13"
+                placeholder="Dán nội dung báo cáo, công văn, tờ trình... cần chuẩn hóa tại đây. Hệ thống sẽ tự nhận diện tên loại văn bản, trích yếu, Căn cứ..., các đề mục I., II., 1., 2., xóa dòng trống thừa và dựng Quốc hiệu - Tiêu ngữ, Chữ ký chuẩn NĐ 30."
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Cột phải: Tùy chọn chuẩn hóa -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Thông số định dạng &amp; Ký ban hành</h2>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="docTypeSelect">Loại văn bản</label>
+                <select id="docTypeSelect">
+                  <option value="AUTO">Tự động nhận diện từ nội dung</option>
+                  <option value="BÁO CÁO">BÁO CÁO</option>
+                  <option value="CÔNG VĂN">CÔNG VĂN</option>
+                  <option value="TỜ TRÌNH">TỜ TRÌNH</option>
+                  <option value="KẾ HOẠCH">KẾ HOẠCH</option>
+                  <option value="QUYẾT ĐỊNH">QUYẾT ĐỊNH</option>
+                  <option value="THÔNG BÁO">THÔNG BÁO</option>
+                  <option value="GIẤY MỜI">GIẤY MỜI</option>
+                  <option value="BIÊN BẢN">BIÊN BẢN</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="docNumberInput">Số hiệu văn bản (tùy chọn)</label>
+                <input type="text" id="docNumberInput" placeholder="VD: 15/BC-BCH (để trống = tự nhận diện)" />
+              </div>
+
+              <div class="form-group">
+                <label for="docDateInput">Ngày ban hành (tùy chọn)</label>
+                <input type="date" id="docDateInput" />
+              </div>
+
+              <div class="form-group">
+                <label for="bodyFontSizeSelect">Cỡ chữ nội dung</label>
+                <select id="bodyFontSizeSelect">
+                  <option value="14">14 pt (Mặc định NĐ 30)</option>
+                  <option value="13">13 pt</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <input type="checkbox" id="autoTodayCheckbox" checked />
+              <label for="autoTodayCheckbox">Tự động điền ngày hôm nay (theo quy tắc 01-09, tháng 01-02) nếu văn bản chưa có ngày</label>
+            </div>
+
+            <div class="form-group">
+              <label for="signerSelect">Cán bộ ký (từ danh sách đã lưu)</label>
+              <select id="signerSelect"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="recipientsOverrideInput">Nơi nhận</label>
+              <textarea id="recipientsOverrideInput" rows="3"></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary btn-lg" id="formatSubmitBtn">
+                Chuẩn hóa &amp; Xuất file Word
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kết quả xử lý -->
+        <div id="formatResultCard" class="card result-card hidden">
+          <div class="result-header">
+            <div>
+              <span class="badge-success">Chuẩn hóa thành công</span>
+              <h3 id="resultFileName"></h3>
+              <p class="muted" id="resultMeta"></p>
+            </div>
+            <div class="result-actions">
+              <button type="button" class="btn btn-primary" id="openResultFileBtn">Mở file Word ngay</button>
+              <button type="button" class="btn btn-secondary" id="openResultFolderBtn">Mở thư mục chứa file</button>
+              <a class="btn btn-outline" id="downloadResultLink" href="#">Lưu bản sao...</a>
+            </div>
+          </div>
+          <div class="fixes-box">
+            <h4>Các nội dung đã tự động kiểm tra và chuẩn hóa:</h4>
+            <ul id="fixesList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CẤU HÌNH CƠ QUAN & NGƯỜI KÝ -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="grid-two-col">
+          <!-- Cấu hình cơ quan -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Thông tin cơ quan mặc định</h2>
+            </div>
+            <form id="agencySettingsForm" class="stack-form">
+              <div class="form-group">
+                <label for="governingAgencyInput">Cơ quan chủ quản (có thể để trống tùy cấp ban hành)</label>
+                <input type="text" id="governingAgencyInput" placeholder="VD: BỘ TƯ LỆNH TP. HỒ CHÍ MINH" />
+              </div>
+
+              <div class="form-group">
+                <label for="issuingAgencyInput">Cơ quan ban hành mặc định <span class="req">*</span></label>
+                <input type="text" id="issuingAgencyInput" required placeholder="BAN CHỈ HUY QUÂN SỰ XÃ PHƯỚC HẢI" />
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="locationNameInput">Địa danh mặc định <span class="req">*</span></label>
+                  <input type="text" id="locationNameInput" required placeholder="Phước Hải" />
+                </div>
+
+                <div class="form-group">
+                  <label for="defaultFontSizeInput">Cỡ chữ nội dung mặc định</label>
+                  <select id="defaultFontSizeInput">
+                    <option value="14">14 pt</option>
+                    <option value="13">13 pt</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="defaultRecipientsInput">Danh sách Nơi nhận mẫu mặc định</label>
+                <textarea id="defaultRecipientsInput" rows="4"></textarea>
+              </div>
+
+              <div class="action-bar">
+                <button type="submit" class="btn btn-primary">Lưu cấu hình cơ quan</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Quản lý danh sách người ký -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Danh sách cán bộ ký văn bản</h2>
+            </div>
+
+            <form id="signerForm" class="stack-form signer-form-box">
+              <input type="hidden" id="editingSignerId" value="" />
+              <div class="form-group">
+                <label for="signerPositionInput">Chức vụ ký <span class="req">*</span></label>
+                <input
+                  type="text"
+                  id="signerPositionInput"
+                  required
+                  placeholder="VD: CHỈ HUY TRƯỞNG hoặc KT. CHỈ HUY TRƯỞNG / PHÓ CHỈ HUY TRƯỞNG"
+                />
+                <small class="hint">Mẹo: Dùng dấu <code>/</code> để tự ngắt xuống dòng khi ký thay (KT., TM.).</small>
+              </div>
+
+              <div class="form-group">
+                <label for="signerNameInput">Họ và tên người ký <span class="req">*</span></label>
+                <input type="text" id="signerNameInput" required placeholder="VD: Nguyễn Văn A" />
+              </div>
+
+              <div class="checkbox-row">
+                <input type="checkbox" id="signerDefaultCheckbox" />
+                <label for="signerDefaultCheckbox">Đặt làm người ký mặc định khi mở ứng dụng</label>
+              </div>
+
+              <div class="action-bar inline-actions">
+                <button type="submit" class="btn btn-primary" id="saveSignerBtn">Thêm cán bộ ký</button>
+                <button type="button" class="btn btn-secondary hidden" id="cancelEditSignerBtn">Hủy sửa</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Chức vụ</th>
+                    <th>Họ và tên</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="signersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LỊCH SỬ VĂN BẢN -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Lịch sử văn bản đã chuẩn hóa</h2>
+              <p class="muted">Các tệp kết quả được sao lưu cục bộ trong thư mục <code>./data/outputs/</code></p>
+            </div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-secondary" id="refreshHistoryBtn">Làm mới</button>
+              <button type="button" class="btn btn-secondary" id="openOutputsFolderBtn">Mở thư mục lưu trữ</button>
+              <button type="button" class="btn btn-text-danger" id="clearHistoryBtn">Xóa tất cả</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Nguồn gốc</th>
+                  <th>Loại &amp; Số hiệu</th>
+                  <th>Tệp chuẩn NĐ 30</th>
+                  <th class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

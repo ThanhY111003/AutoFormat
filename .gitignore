@@ -1,0 +1,12 @@
+.venv/
+.venv_build/
+build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+AutoFormat.spec
+.DS_Store
+data/app_data.db
+data/outputs/*
+!data/outputs/.gitkeep

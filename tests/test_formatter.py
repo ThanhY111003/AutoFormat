@@ -183,6 +183,12 @@ class TestFormatterEngine(unittest.TestCase):
 
         self.assertEqual(converted, b"converted-docx")
 
+    def test_legacy_doc_signature_detected_when_extension_is_docx(self) -> None:
+        from app.formatter_engine import _is_legacy_doc_bytes
+
+        self.assertTrue(_is_legacy_doc_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"legacy"))
+        self.assertFalse(_is_legacy_doc_bytes(b"PK\x03\x04" + b"docx"))
+
 
 if __name__ == "__main__":
     unittest.main()

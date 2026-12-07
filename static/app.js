@@ -175,7 +175,7 @@
       return;
     }
     if (!/\.(docx?|dotx)$/i.test(file.name)) {
-      showToast("Vui lòng chọn tệp Word (.doc, .docx hoặc .dotx).", "error");
+      showToast("Vui lòng chọn tệp Word (.doc, .docx hoặc .dotx) cần chuẩn hóa.", "error");
       return;
     }
     state.selectedFile = file;

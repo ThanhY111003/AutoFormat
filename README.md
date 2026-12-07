@@ -34,5 +34,5 @@ Khi chuyển sang máy Windows khác, chỉ cần giải nén file `.zip` và b�
 
 ## Định dạng đầu vào và gõ tiếng Việt
 - `.docx`, `.dotx`: đọc trực tiếp bằng python-docx.
-- `.doc`: cần LibreOffice/Apache OpenOffice (hoặc Microsoft Word) để chuyển sang `.docx` trước khi engine xử lý. Ứng dụng tự tìm `soffice.exe`/`soffice` trong các thư mục phổ biến.
+- `.doc`: tự chuyển bằng LibreOffice/soffice, hoặc `textutil` có sẵn trên macOS. App cũng nhận diện nội dung `.doc` ngay cả khi file bị đặt sai đuôi thành `.docx`.
 - Ô nhập văn bản thô hỗ trợ IME tiếng Việt như Unikey và EVKey. Phần mềm không ghi đè cách gõ do hệ điều hành cung cấp.

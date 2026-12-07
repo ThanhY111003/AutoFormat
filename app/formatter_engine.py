@@ -732,45 +732,63 @@ def _find_soffice_executable() -> str | None:
     return None
 
 
-def convert_doc_to_docx(doc_bytes: bytes, original_filename: str = "source.doc") -> bytes:
-    """Chuyển tệp legacy .doc sang .docx bằng LibreOffice nếu có trên máy."""
-    soffice = _find_soffice_executable()
-    if not soffice:
-        raise ValueError(
-            "Tệp .doc cần công cụ chuyển đổi LibreOffice hoặc Microsoft Word. "
-            "Hãy cài LibreOffice hoặc chuyển tệp sang .docx rồi tải lại."
-        )
+def _is_legacy_doc_bytes(data: bytes) -> bool:
+    """Nhận diện tệp DOC nhị phân ngay cả khi tên file bị đặt sai thành .docx."""
+    return len(data) >= 8 and data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 
+
+def _find_textutil_executable() -> str | None:
+    candidate = shutil.which("textutil")
+    if candidate:
+        return candidate
+    if sys.platform == "darwin" and Path("/usr/bin/textutil").is_file():
+        return "/usr/bin/textutil"
+    return None
+
+
+def convert_doc_to_docx(doc_bytes: bytes, original_filename: str = "source.doc") -> bytes:
+    """Chuyển tệp legacy .doc sang .docx bằng công cụ có sẵn trên máy."""
     with tempfile.TemporaryDirectory(prefix="autofmt_doc_") as tmp:
         tmp_dir = Path(tmp)
         source_path = tmp_dir / "source.doc"
         source_path.write_bytes(doc_bytes)
 
-        result = subprocess.run(
-            [
-                soffice,
-                "--headless",
-                "--convert-to",
-                "docx",
-                "--outdir",
-                str(tmp_dir),
-                str(source_path),
-            ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=90,
-            check=False,
-        )
-        if result.returncode != 0:
-            detail = result.stderr.decode("utf-8", errors="replace").strip()
-            raise ValueError(detail or "LibreOffice không thể chuyển đổi tệp .doc.")
+        soffice = _find_soffice_executable()
+        if soffice:
+            try:
+                result = subprocess.run(
+                    [soffice, "--headless", "--convert-to", "docx", "--outdir", str(tmp_dir), str(source_path)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=90,
+                    check=False,
+                )
+                converted = tmp_dir / "source.docx"
+                if result.returncode == 0 and converted.is_file():
+                    return converted.read_bytes()
+            except (OSError, subprocess.TimeoutExpired):
+                pass
 
-        converted = tmp_dir / "source.docx"
-        if not converted.is_file():
-            raise ValueError(
-                "Không tạo được file .docx từ tệp .doc. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu."
-            )
-        return converted.read_bytes()
+        textutil = _find_textutil_executable()
+        if textutil:
+            converted = tmp_dir / "source.docx"
+            try:
+                result = subprocess.run(
+                    [textutil, "-convert", "docx", "-output", str(converted), str(source_path)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=90,
+                    check=False,
+                )
+                if result.returncode == 0 and converted.is_file():
+                    return converted.read_bytes()
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+
+        raise ValueError(
+            "Không thể chuyển tệp Word legacy .doc sang .docx. "
+            "Hãy mở file bằng Microsoft Word và Lưu As thành .docx, hoặc cài LibreOffice."
+        )
 
 
 def format_document(
@@ -784,8 +802,8 @@ def format_document(
 
     if source_bytes is not None:
         filename_lower = source_filename.lower()
-        if filename_lower.endswith(".doc"):
-            source_bytes = convert_doc_to_docx(source_bytes, source_filename)
+        if filename_lower.endswith(".doc") or _is_legacy_doc_bytes(source_bytes):
+            source_bytes = convert_doc_to_docx(source_bytes, source_filename or "source.doc")
 
     stats: dict[str, int] = {
         "double_spaces_removed": 0,

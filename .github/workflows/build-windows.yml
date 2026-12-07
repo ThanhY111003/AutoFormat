@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -38,3 +41,10 @@ jobs:
         with:
           name: AutoFormat_BCHQS_PhuocHai_Windows
           path: dist/AutoFormat_BCHQS_PhuocHai.zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0.0 || gh release create v1.0.0 --title "AutoFormat Văn Bản - BCHQS Phước Hải v1.0.0" --notes "Bản Portable cho Windows 10/11: tải file AutoFormat_BCHQS_PhuocHai.zip về, giải nén và bấm đúp AutoFormat.exe để chạy."
+          gh release upload v1.0.0 dist\AutoFormat_BCHQS_PhuocHai.zip --clobber

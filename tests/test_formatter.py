@@ -7,12 +7,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import unittest.mock
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Mm, Pt
 
 from app.database import LocalDatabase
-from app.formatter_engine import FormatOptions, format_decree30_date, format_document
+from app.formatter_engine import FormatOptions, convert_doc_to_docx, format_decree30_date, format_document
 
 
 class TestDatabase(unittest.TestCase):
@@ -147,6 +148,40 @@ class TestFormatterEngine(unittest.TestCase):
         self.assertEqual(preserved.cell(1, 1).text, "Nguyễn Văn A")
         self.assertEqual(preserved.cell(0, 0).paragraphs[0].runs[0].font.name, "Times New Roman")
         self.assertEqual(preserved.cell(0, 0).paragraphs[0].runs[0].font.size, Pt(13))
+
+    def test_format_dotx_source_uses_docx_reader(self) -> None:
+        src = Document()
+        src.add_paragraph("BÁO CÁO")
+        src.add_paragraph("Kết quả công tác")
+        buf = io.BytesIO()
+        src.save(buf)
+
+        res = format_document(
+            source_bytes=buf.getvalue(),
+            raw_text=None,
+            options=FormatOptions(),
+            source_filename="mau.dotx",
+        )
+
+        self.assertEqual(res.doc_type, "BÁO CÁO")
+        self.assertTrue(res.output_bytes.startswith(b"PK"))
+
+    def test_convert_doc_to_docx_with_mocked_libreoffice(self) -> None:
+        def fake_run(args, **kwargs):
+            out_dir = Path(args[args.index("--outdir") + 1])
+            (out_dir / "source.docx").write_bytes(b"converted-docx")
+            return unittest.mock.Mock(returncode=0, stderr=b"")
+
+        with unittest.mock.patch(
+            "app.formatter_engine._find_soffice_executable",
+            return_value="/fake/soffice",
+        ), unittest.mock.patch(
+            "app.formatter_engine.subprocess.run",
+            side_effect=fake_run,
+        ):
+            converted = convert_doc_to_docx(b"legacy-doc", "source.doc")
+
+        self.assertEqual(converted, b"converted-docx")
 
 
 if __name__ == "__main__":

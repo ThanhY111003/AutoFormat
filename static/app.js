@@ -174,8 +174,8 @@
       $("docxFileInput").value = "";
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".docx")) {
-      showToast("Vui lòng chọn đúng định dạng file Word (.docx).", "error");
+    if (!/\.(docx?|dotx)$/i.test(file.name)) {
+      showToast("Vui lòng chọn tệp Word (.doc, .docx hoặc .dotx).", "error");
       return;
     }
     state.selectedFile = file;
@@ -234,6 +234,11 @@
   // Tab 1: Submit Format
   // ------------------------------------------------------------------
   $("formatSubmitBtn").addEventListener("click", async () => {
+    if (isImeComposing) {
+      showToast("Hãy hoàn tất việc gõ tiếng Việt bằng Unikey/IME trước khi chuẩn hóa.", "info");
+      return;
+    }
+
     const btn = $("formatSubmitBtn");
     const formData = new FormData();
 
@@ -545,4 +550,9 @@
   }
 
   init();
+
+  const rawTextInput = $("rawTextInput");
+  let isImeComposing = false;
+  rawTextInput.addEventListener("compositionstart", () => { isImeComposing = true; });
+  rawTextInput.addEventListener("compositionend", () => { isImeComposing = false; });
 })();

@@ -50,7 +50,7 @@
             <div class="card-header">
               <h2>Nguồn văn bản đầu vào</h2>
               <div class="mode-switch">
-                <button type="button" class="mode-btn active" id="modeDocxBtn">Tải file Word (.docx)</button>
+                <button type="button" class="mode-btn active" id="modeDocxBtn">Tải file Word (.doc, .docx, .dotx)</button>
                 <button type="button" class="mode-btn" id="modeTextBtn">Dán văn bản thô</button>
               </div>
             </div>
@@ -63,10 +63,10 @@
                   <polyline points="17 8 12 3 7 8"/>
                   <line x1="12" y1="3" x2="12" y2="15"/>
                 </svg>
-                <p class="drop-title">Kéo thả tệp Word (<code>.docx</code>) vào đây</p>
+                <p class="drop-title">Kéo thả tệp Word (<code>.doc</code>, <code>.docx</code>, <code>.dotx</code>) vào đây</p>
                 <p class="drop-sub">hoặc bấm nút bên dưới để chọn tệp từ máy tính</p>
-                <input type="file" id="docxFileInput" accept=".docx" hidden />
-                <button type="button" class="btn btn-secondary" id="browseFileBtn">Chọn tệp .docx</button>
+                <input type="file" id="docxFileInput" accept=".doc,.docx,.dotx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.wordprocessingml.template" hidden />
+                <button type="button" class="btn btn-secondary" id="browseFileBtn">Chọn tệp Word</button>
               </div>
 
               <div id="selectedFileBox" class="selected-file hidden">
@@ -88,6 +88,9 @@
               <textarea
                 id="rawTextInput"
                 rows="13"
+                lang="vi"
+                inputmode="text"
+                autocomplete="off"
                 placeholder="Dán nội dung báo cáo, công văn, tờ trình... cần chuẩn hóa tại đây. Hệ thống sẽ tự nhận diện tên loại văn bản, trích yếu, Căn cứ..., các đề mục I., II., 1., 2., xóa dòng trống thừa và dựng Quốc hiệu - Tiêu ngữ, Chữ ký chuẩn NĐ 30."
               ></textarea>
             </div>

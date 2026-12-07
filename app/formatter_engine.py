@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import copy
 import io
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -686,13 +690,103 @@ def _patch_docx_frozen_templates() -> None:
     _DOCX_PATCHED = True
 
 
+def _find_soffice_executable() -> str | None:
+    """Tìm LibreOffice/Apache OpenOffice để chuyển .doc sang .docx."""
+    for name in ("soffice", "libreoffice"):
+        found = shutil.which(name)
+        if found:
+            return found
+
+    candidates: list[Path] = []
+    if sys.platform.startswith("win"):
+        program_files = (
+            Path(os.environ.get("PROGRAMFILES", "C:/Program Files")),
+            Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)")),
+        )
+        for root in program_files:
+            candidates.extend(
+                (
+                    root / "LibreOffice" / "program" / "soffice.exe",
+                    root / "LibreOffice" / "program" / "python.exe",
+                )
+            )
+    elif sys.platform == "darwin":
+        candidates.extend(
+            (
+                Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
+                Path("/Applications/Apache OpenOffice.app/Contents/MacOS/soffice"),
+            )
+        )
+    else:
+        candidates.extend(
+            (
+                Path("/usr/bin/soffice"),
+                Path("/usr/bin/libreoffice"),
+                Path("/usr/local/bin/soffice"),
+            )
+        )
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def convert_doc_to_docx(doc_bytes: bytes, original_filename: str = "source.doc") -> bytes:
+    """Chuyển tệp legacy .doc sang .docx bằng LibreOffice nếu có trên máy."""
+    soffice = _find_soffice_executable()
+    if not soffice:
+        raise ValueError(
+            "Tệp .doc cần công cụ chuyển đổi LibreOffice hoặc Microsoft Word. "
+            "Hãy cài LibreOffice hoặc chuyển tệp sang .docx rồi tải lại."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="autofmt_doc_") as tmp:
+        tmp_dir = Path(tmp)
+        source_path = tmp_dir / "source.doc"
+        source_path.write_bytes(doc_bytes)
+
+        result = subprocess.run(
+            [
+                soffice,
+                "--headless",
+                "--convert-to",
+                "docx",
+                "--outdir",
+                str(tmp_dir),
+                str(source_path),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=90,
+            check=False,
+        )
+        if result.returncode != 0:
+            detail = result.stderr.decode("utf-8", errors="replace").strip()
+            raise ValueError(detail or "LibreOffice không thể chuyển đổi tệp .doc.")
+
+        converted = tmp_dir / "source.docx"
+        if not converted.is_file():
+            raise ValueError(
+                "Không tạo được file .docx từ tệp .doc. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu."
+            )
+        return converted.read_bytes()
+
+
 def format_document(
     source_bytes: bytes | None,
     raw_text: str | None,
     options: FormatOptions,
+    source_filename: str = "",
 ) -> FormatResult:
     """Thực thi chuẩn hóa văn bản thành file Word (.docx) chuẩn NĐ 30/2020/NĐ-CP."""
     _patch_docx_frozen_templates()
+
+    if source_bytes is not None:
+        filename_lower = source_filename.lower()
+        if filename_lower.endswith(".doc"):
+            source_bytes = convert_doc_to_docx(source_bytes, source_filename)
+
     stats: dict[str, int] = {
         "double_spaces_removed": 0,
         "empty_lines_removed": 0,

@@ -193,20 +193,21 @@ async def format_endpoint(
     source_mode = "text"
 
     if file is not None and file.filename:
-        if not file.filename.lower().endswith(".docx"):
+        filename_lower = file.filename.lower()
+        if not filename_lower.endswith((".doc", ".docx", ".dotx")):
             raise HTTPException(
                 status_code=400,
-                detail="Chỉ hỗ trợ định dạng tệp Word (.docx). Vui lòng chuyển .doc sang .docx trước khi tải lên.",
+                detail="Chỉ hỗ trợ tệp Word (.doc, .docx, .dotx).",
             )
         source_bytes = await file.read()
         if not source_bytes:
-            raise HTTPException(status_code=400, detail="Tệp .docx tải lên bị rỗng.")
+            raise HTTPException(status_code=400, detail="Tệp Word tải lên bị rỗng.")
         original_filename = Path(file.filename).name
         source_mode = "docx"
     elif not raw_text.strip():
         raise HTTPException(
             status_code=400,
-            detail="Vui lòng chọn tệp .docx hoặc dán nội dung văn bản thô cần chuẩn hóa.",
+            detail="Vui lòng chọn tệp Word (.doc, .docx, .dotx) hoặc dán nội dung văn bản thô.",
         )
 
     # Xác định thông tin người ký
@@ -255,6 +256,7 @@ async def format_endpoint(
             source_bytes=source_bytes,
             raw_text=raw_text if source_mode == "text" else None,
             options=options,
+            source_filename=original_filename if source_mode == "docx" else "",
         )
     except Exception as exc:
         raise HTTPException(
